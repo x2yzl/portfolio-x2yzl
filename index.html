@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://i.imgur.com; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>X2YZL — Full Stack & Web Developer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1091,12 +1092,19 @@ function loadSite(){
   }catch(e){}
   return JSON.parse(JSON.stringify(DEFAULT_SITE));
 }
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+}
+function urlSafe(u){
+  const v = String(u == null ? "" : u).trim();
+  return /^(https?:|mailto:)/i.test(v) ? v : "#";
+}
 
 // ============================================================
 //  RENDER DEL SITIO
 // ============================================================
 function renderHero(){
-  document.getElementById("heroTagline").innerHTML = SITE.hero.tagline + ' <span class="blink">█</span>';
+  document.getElementById("heroTagline").innerHTML = esc(SITE.hero.tagline) + ' <span class="blink">█</span>';
   document.getElementById("heroName").innerHTML = SITE.hero.name;
   document.getElementById("heroLead").textContent = SITE.hero.lead;
 }
@@ -1104,31 +1112,31 @@ function renderAbout(){
   document.getElementById("aboutTitle").innerHTML = SITE.about.title;
   const text = document.getElementById("aboutText");
   text.innerHTML = SITE.about.paragraphs.map(p=>`<p class="reveal">${p}</p>`).join("") +
-    `<div class="skill-chips reveal">${SITE.about.chips.map(c=>`<span class="chip">${c}</span>`).join("")}</div>`;
+    `<div class="skill-chips reveal">${SITE.about.chips.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}</div>`;
   document.getElementById("bars").innerHTML = SITE.about.bars.map(b=>`
     <div class="bar-row reveal">
-      <div class="bar-top"><span>${b.label}</span><span class="pct">${b.pct}%</span></div>
+      <div class="bar-top"><span>${esc(b.label)}</span><span class="pct">${esc(b.pct)}%</span></div>
       <div class="bar-track"><div class="bar-fill" data-w="${b.pct}%"></div></div>
     </div>`).join("");
 }
 function renderSkills(){
   document.getElementById("skillsGrid").innerHTML = SITE.skills.map(s=>`
     <div class="skill-group reveal shine">
-      <h3><span class="ic">${s.icon}</span> ${s.name}</h3>
+      <h3><span class="ic">${s.icon}</span> ${esc(s.name)}</h3>
       <div class="skill-chips">
-        ${s.chips.map(c=>`<span class="chip">${c}</span>`).join("")}
+        ${s.chips.map(c=>`<span class="chip">${esc(c)}</span>`).join("")}
       </div>
     </div>`).join("");
 }
 function renderExperience(){
   document.getElementById("timeline").innerHTML = SITE.experience.map(x=>`
     <div class="tl-item reveal">
-      <div class="when">${x.when}</div>
-      <h3>${x.company}</h3>
-      <div class="role">${x.role}</div>
-      <p>${x.desc}</p>
+      <div class="when">${esc(x.when)}</div>
+      <h3>${esc(x.company)}</h3>
+      <div class="role">${esc(x.role)}</div>
+      <p>${esc(x.desc)}</p>
       <ul>
-        ${x.points.map(pt=>`<li>${pt}</li>`).join("")}
+        ${x.points.map(pt=>`<li>${esc(pt)}</li>`).join("")}
       </ul>
     </div>`).join("");
 }
@@ -1137,7 +1145,7 @@ function renderContact(){
   row.innerHTML = `
     <a class="item shine" href="https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(SITE.contact.email)}&su=Hola%20X2YZL" target="_blank" rel="noopener">
       <span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg></span>
-      <span class="val">${SITE.contact.email}</span>
+      <span class="val">${esc(SITE.contact.email)}</span>
       <span class="lbl2">Email</span>
       <div class="send-fx fx-mail">
         <div class="envelope">
@@ -1150,9 +1158,9 @@ function renderContact(){
         <span class="fx-label">Enviando</span>
       </div>
     </a>
-    <a class="item shine" href="${SITE.contact.discordUrl}" target="_blank" rel="noopener">
+    <a class="item shine" href="${urlSafe(SITE.contact.discordUrl)}" target="_blank" rel="noopener">
       <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.32 4.37a19.8 19.8 0 0 0-4.93-1.51 13.8 13.8 0 0 0-.64 1.28 18.3 18.3 0 0 0-5.5 0 12.6 12.6 0 0 0-.64-1.28c-1.71.29-3.35.8-4.93 1.51A20.3 20.3 0 0 0 .1 18.06a19.9 19.9 0 0 0 6.07 3.06 14.6 14.6 0 0 0 1.3-2.1 12.9 12.9 0 0 1-2.05-.98c.17-.13.34-.26.5-.4a14.2 14.2 0 0 0 12.16 0c.16.14.33.27.5.4-.65.39-1.34.72-2.05.98.37.73.8 1.44 1.3 2.1a19.9 19.9 0 0 0 6.07-3.03 20.3 20.3 0 0 0-2.58-13.69ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.96 0c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/></svg></span>
-      <span class="val">${SITE.contact.discordUser}</span>
+      <span class="val">${esc(SITE.contact.discordUser)}</span>
       <span class="lbl2">Discord</span>
       <div class="send-fx fx-disc">
         <div class="signal">
@@ -1161,9 +1169,9 @@ function renderContact(){
         <span class="fx-label">Conectando</span>
       </div>
     </a>
-    <a class="item shine" href="${SITE.contact.githubUrl}" target="_blank" rel="noopener">
+    <a class="item shine" href="${urlSafe(SITE.contact.githubUrl)}" target="_blank" rel="noopener">
       <span class="ic"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.8.1-.8.1-.8 1.2.1 1.9 1.2 1.9 1.2 1.1 1.9 2.9 1.3 3.6 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-6 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0C17.3 4.7 18.3 5 18.3 5c.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.7-2.8 5.7-5.5 6 .4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z"/></svg></span>
-      <span class="val">${SITE.contact.githubUser}</span>
+      <span class="val">${esc(SITE.contact.githubUser)}</span>
       <span class="lbl2">GitHub</span>
       <div class="send-fx fx-git">
         <div class="git-spinner">
@@ -1186,13 +1194,13 @@ function renderProjects(){
         <span class="preview" style="color:rgba(244,241,255,.92);text-shadow:0 0 30px rgba(192,132,252,.6);">${p.icon}</span>
       </div>
       <div class="front-title">
-        <h3>${p.name}</h3>
+        <h3>${esc(p.name)}</h3>
         <span class="tap-hint"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4Z"/></svg> <span class="hint-text">toca para abrir</span></span>
       </div>
       <div class="body">
-        <h3>${p.name} <span class="arr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span></h3>
-        <p>${p.desc}</p>
-        <div class="tags">${p.tags.map(t=>`<span>${t}</span>`).join("")}</div>
+        <h3>${esc(p.name)} <span class="arr"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg></span></h3>
+        <p>${esc(p.desc)}</p>
+        <div class="tags">${p.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
         <div class="links">
           <a class="shine" href="#contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> demo</a>
           <a class="shine" href="https://github.com/x2yzl" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg> código</a>
@@ -1816,6 +1824,25 @@ function admResetAll(){
 }
 
 // ---------- MODAL (proyecto / skill) ----------
+function admSvgSafe(src){
+  const allowTags = ["svg","g","path","circle","rect","line","polyline","polygon","ellipse","defs","mask","linearGradient","radialGradient","stop","title","desc"];
+  const allowAttrs = ["viewBox","fill","stroke","stroke-width","stroke-linecap","stroke-linejoin","stroke-dasharray","stroke-opacity","fill-opacity","width","height","x","y","cx","cy","r","rx","ry","d","points","opacity","transform","x1","x2","y1","y2","offset","stop-color","style","class","id","xmlns","version"];
+  let v = String(src == null ? "" : src).replace(/on\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi,"")
+    .replace(/javascript:/gi,"").replace(/<script[\s\S]*?<\/script>/gi,"");
+  v = v.replace(/<\/?(svg|g|path|circle|rect|line|polyline|polygon|ellipse|defs|mask|linearGradient|radialGradient|stop|title|desc)(\s[^>]*)?>/gi, m=>{
+    const mt = m.match(/^<\/?([a-zA-Z]+)/);
+    const tag = mt[1].toLowerCase();
+    if(m[1] === "/") return "<\/" + tag + ">";
+    const inner = m.slice(m.indexOf(tag) + tag.length, -1);
+    const kept = [];
+    inner.replace(/([a-zA-Z:-]+)\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/g, (all, name, val)=>{
+      if(allowAttrs.includes(name.toLowerCase())) kept.push(name + "=" + val);
+    });
+    return "<" + tag + (kept.length ? " " + kept.join(" ") : "") + ">";
+  });
+  v = v.replace(/<(script|iframe|object|embed|foreignObject|a|img|form)\b[^>]*>/gi, "").replace(/<\/(script|iframe|object|embed|foreignObject|a|img|form)>/gi, "");
+  return v;
+}
 function admModalOpen(type, idx){
   ADM.type = type; ADM.idx = idx;
   const title = document.getElementById("admModalTitle");
@@ -1856,7 +1883,7 @@ function admModalSave(){
       desc: g("pDesc"),
       tags: g("pTags").split(",").map(t=>t.trim()).filter(t=>t),
       pv: document.getElementById("pPv").value,
-      icon: g("pIcon") || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 3 5-8"/></svg>'
+      icon: admSvgSafe(g("pIcon")) || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 3 5-8"/></svg>'
     };
     if(ADM.idx >= 0) SITE.projects[ADM.idx] = data; else SITE.projects.push(data);
     admToast(ADM.idx >= 0 ? "Proyecto actualizado" : "Proyecto creado");
@@ -1866,7 +1893,7 @@ function admModalSave(){
     const data = {
       name: name,
       chips: g("sChips").split(",").map(c=>c.trim()).filter(c=>c),
-      icon: g("sIcon") || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>'
+      icon: admSvgSafe(g("sIcon")) || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>'
     };
     if(ADM.idx >= 0) SITE.skills[ADM.idx] = data; else SITE.skills.push(data);
     admToast(ADM.idx >= 0 ? "Grupo actualizado" : "Grupo creado");
