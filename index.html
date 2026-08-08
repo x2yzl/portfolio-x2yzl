@@ -787,6 +787,7 @@ body.adm-lock{overflow:hidden;}
 .adm-form .xp-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
 .adm-form .xp-head{display:flex;justify-content:space-between;align-items:center;}
 .adm-form .xp-head b{font-size:13px;color:#c9c9dd;}
+.adm-warn{display:flex;align-items:center;gap:10px;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);color:#fbbf24;border-radius:12px;padding:12px 16px;font-size:13px;margin-bottom:18px;flex-wrap:wrap;}
 @media (max-width:1100px){
   .adm-grid-stats{grid-template-columns:repeat(2,1fr);}
   .adm-avatar .av-name,.adm-avatar .av-role{display:none;}
@@ -1502,9 +1503,81 @@ const ADM_KEY_PW = "x2yzl_admin_pw";
 const ADM_KEY_SES = "x2yzl_admin_session";
 const ADM_BADGE = ["live","dev","beta","live","dev","beta"];
 const ADM_SECS = ["dashboard","projects","skills","hero","about","experience","contact","settings"];
-const ADM = { sec:"dashboard", type:null, idx:-1, xp:[] };
+const ADM = { sec:"dashboard", type:null, idx:-1, xp:[], fails:0, lockUntil:0 };
 
 function admGetPass(){ try{ return localStorage.getItem(ADM_KEY_PW) || "x2yzl"; }catch(e){ return "x2yzl"; } }
+function admSha256(ascii){
+  function rrot(x,n){ return (x>>>n)|(x<<(32-n)); }
+  const mathPow = Math.pow, maxWord = mathPow(2,32);
+  let result = '';
+  const words = [], asciiBitLength = ascii.length*8;
+  let hash = [], k = [], primeCounter = 0;
+  const isComposite = {};
+  for(let candidate = 2; primeCounter < 64; candidate++){
+    if(!isComposite[candidate]){
+      for(let i=0;i<313;i+=candidate) isComposite[i]=candidate;
+      hash[primeCounter] = (mathPow(candidate, .5)*maxWord)|0;
+      k[primeCounter++] = (mathPow(candidate, 1/3)*maxWord)|0;
+    }
+  }
+  ascii += '\x80';
+  while(ascii.length%64 - 56) ascii += '\x00';
+  for(let i=0;i<ascii.length;i++){
+    const j = ascii.charCodeAt(i);
+    if(j>>8) return 'ERR';
+    words[i>>2] |= j << ((3-i)%4)*8;
+  }
+  words[words.length] = (asciiBitLength/maxWord)|0;
+  words[words.length] = asciiBitLength;
+  for(let j=0;j<words.length;){
+    const w = words.slice(j, j+=16), oldHash = hash;
+    hash = hash.slice(0,8);
+    for(let i=0;i<64;i++){
+      const w15 = w[i-15], w2 = w[i-2];
+      const a = hash[0], e = hash[4];
+      const temp1 = hash[7]
+        + (rrot(e,6)^rrot(e,11)^rrot(e,25))
+        + ((e&hash[5])^((~e)&hash[6]))
+        + k[i]
+        + (w[i] = (i<16) ? w[i] : (w[i-16] + (rrot(w15,7)^rrot(w15,18)^(w15>>>3)) + w[i-7] + (rrot(w2,17)^rrot(w2,19)^(w2>>>10)))|0);
+      const temp2 = (rrot(a,2)^rrot(a,13)^rrot(a,22)) + ((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
+      hash = [(temp1+temp2)|0].concat(hash);
+      hash[4] = (hash[4]+temp1)|0;
+    }
+    for(let i=0;i<8;i++) hash[i] = (hash[i]+oldHash[i])|0;
+  }
+  for(let i=0;i<8;i++){
+    for(let j=3;j+1;j--){
+      const b = (hash[i]>>(j*8))&255;
+      result += ((b<16)?0:'') + b.toString(16);
+    }
+  }
+  return result;
+}
+function admKeyHash(pw){ return admSha256("x2yzl::" + pw); }
+function admIsHashed(v){ return typeof v === "string" && /^[a-f0-9]{64}$/.test(v); }
+function admStoredKey(){
+  try{ return localStorage.getItem(ADM_KEY_PW); }catch(e){ return null; }
+}
+function admCheckPass(pw){
+  const stored = admStoredKey();
+  if(stored === null || stored === "") return pw === "x2yzl";
+  if(admIsHashed(stored)) return stored === admKeyHash(pw);
+  return stored === pw;
+}
+function admMigrateKey(){
+  try{
+    const stored = localStorage.getItem(ADM_KEY_PW);
+    if(stored !== null && stored !== "" && !admIsHashed(stored)){
+      localStorage.setItem(ADM_KEY_PW, admKeyHash(stored));
+    }
+  }catch(e){}
+}
+function admIsDefaultKey(){
+  const stored = admStoredKey();
+  if(stored === null || stored === "" || !admIsHashed(stored)) return true;
+  return stored === admKeyHash("x2yzl");
+}
 function admAuthed(){ try{ return sessionStorage.getItem(ADM_KEY_SES) === "1"; }catch(e){ return false; } }
 
 function admToast(msg){
@@ -1537,15 +1610,35 @@ function admHideLogin(){ document.getElementById("admLogin").classList.remove("o
 
 function admDoLogin(){
   const v = document.getElementById("admLoginPass").value;
-  if(v === admGetPass()){
+  const now = Date.now();
+  if(ADM.lockUntil && now < ADM.lockUntil){
+    admToast("Demasiados intentos. Espera " + Math.ceil((ADM.lockUntil-now)/1000) + "s");
+    return;
+  }
+  if(admCheckPass(v)){
+    ADM.fails = 0;
+    const st = admStoredKey();
+    if(st === null || st === ""){
+      try{ localStorage.setItem(ADM_KEY_PW, admKeyHash(v)); }catch(e){}
+    }else{
+      admMigrateKey();
+    }
     try{ sessionStorage.setItem(ADM_KEY_SES, "1"); }catch(e){}
     admHideLogin();
     admSwitch("dashboard");
     admToast("Bienvenido, admin");
   }else{
+    ADM.fails = (ADM.fails||0) + 1;
     const inp = document.getElementById("admLoginPass");
     inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
-    admToast("Clave incorrecta");
+    inp.value = "";
+    if(ADM.fails >= 5){
+      ADM.lockUntil = now + 30000;
+      ADM.fails = 0;
+      admToast("Bloqueado 30s por intentos fallidos");
+    }else{
+      admToast("Clave incorrecta (" + ADM.fails + "/5)");
+    }
   }
 }
 function admDoLogout(){
@@ -1578,7 +1671,11 @@ function admRenderDash(){
   const stat = (lbl,num,delta,cls)=>
     `<div class="adm-card adm-stat"><div class="lbl">${lbl}</div><div class="num">${num}</div><div class="delta ${cls}">${delta}</div></div>`;
   const sec = document.getElementById("admSec-dashboard");
+  const defWarn = admIsDefaultKey()
+    ? `<div class="adm-warn">⚠ Usas la clave por defecto. <button class="adm-link" onclick="admSwitch('settings')">Cambiarla en Ajustes</button></div>`
+    : "";
   sec.innerHTML = `
+    ${defWarn}
     <div class="adm-sec-head"><div><h2>Dashboard</h2><div class="sub">Resumen del sitio en tiempo real — los cambios se guardan en tu navegador</div></div>
     <button class="adm-btn" onclick="admModalOpen('project',-1)">+ Nuevo proyecto</button></div>
     <div class="adm-grid-stats">
@@ -1806,9 +1903,10 @@ function admRenderSettings(){
 function admSavePass(){
   const cur = document.getElementById("sPassCur").value;
   const nw = document.getElementById("sPassNew").value;
-  if(cur !== admGetPass()){ admToast("Clave actual incorrecta"); return; }
+  if(!admCheckPass(cur)){ admToast("Clave actual incorrecta"); return; }
   if(nw.length < 4){ admToast("La nueva clave debe tener mínimo 4 caracteres"); return; }
-  try{ localStorage.setItem(ADM_KEY_PW, nw); }catch(e){}
+  try{ localStorage.setItem(ADM_KEY_PW, admKeyHash(nw)); }catch(e){}
+  admMigrateKey();
   admToast("Clave actualizada");
   document.getElementById("sPassCur").value = "";
   document.getElementById("sPassNew").value = "";
