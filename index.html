@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' 'self'; style-src 'unsafe-inline' 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://i.imgur.com; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' 'self' https://cdn.jsdelivr.net; style-src 'unsafe-inline' 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https://i.imgur.com; connect-src 'self' https://jyovjhnqcauyukyerppd.supabase.co wss://jyovjhnqcauyukyerppd.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>X2YZL — Full Stack & Web Developer</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -583,6 +583,22 @@ h1,h2,h3,h4{letter-spacing:-.5px;}
 footer{border-top:1px solid rgba(192,132,252,.12);padding:36px 0;text-align:center;}
 footer .mono{font-size:.85rem;color:var(--muted);}
 footer .mono span{color:var(--fuchsia-bright);}
+/* ===== Formulario de contacto (Supabase -> messages) ===== */
+.contact-form{max-width:560px;margin:0 auto 40px;position:relative;}
+.cform{display:flex;flex-direction:column;gap:12px;text-align:left;}
+.cform-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.cform input,.cform textarea{
+  width:100%;background:rgba(11,10,20,.7);border:1px solid rgba(192,132,252,.22);
+  border-radius:12px;padding:12px 16px;color:var(--text);font-family:var(--font-body);
+  font-size:.95rem;outline:none;transition:border-color .25s, box-shadow .25s;
+}
+.cform input:focus,.cform textarea:focus{border-color:var(--fuchsia-bright);box-shadow:0 0 0 3px rgba(232,121,249,.12);}
+.cform textarea{min-height:110px;resize:vertical;}
+.cform .btn{align-self:flex-start;}
+.cform-status{font-family:var(--font-mono);font-size:.8rem;min-height:1.3em;margin-top:2px;}
+.cform-status.ok{color:#34d399;}
+.cform-status.err{color:#f87171;}
+@media(max-width:600px){.cform-row{grid-template-columns:1fr;}}
 /* ===== Animaciones de envío en recuadros de contacto ===== */
 /* capa que cubre el item durante la animación */
 .send-fx{
@@ -904,6 +920,7 @@ body.adm-lock{overflow:hidden;}
       <h2>¿Tienes una idea?<br><span class="grad">Construyámosla.</span></h2>
       <p>Estoy disponible para proyectos freelance, colaboraciones y oportunidades full-time.</p>
       <div class="contact-row" id="contactRow"></div>
+      <div class="contact-form" id="contactFormWrap"></div>
     </div>
   </div>
 </section><footer>
@@ -915,8 +932,9 @@ body.adm-lock{overflow:hidden;}
   <div class="adm-login-card">
     <div class="lg-logo"><span class="glyph">▦</span> <span class="grad">X2YZL</span></div>
     <h3>Acceso restringido</h3>
-    <p>Introduce la clave de administrador</p>
-    <input type="password" id="admLoginPass" placeholder="••••••" autocomplete="off" maxlength="32">
+    <p>Autenticación vía Supabase Auth</p>
+    <input type="email" id="admLoginEmail" value="x2yzldev@gmail.com" placeholder="email" autocomplete="email" style="margin-bottom:10px;letter-spacing:normal;">
+    <input type="password" id="admLoginPass" placeholder="clave" autocomplete="current-password" maxlength="72">
     <button class="adm-btn" id="admLoginBtn">Entrar</button>
     <div class="hint">Ctrl + Home abre y cierra el panel</div>
   </div>
@@ -935,6 +953,7 @@ body.adm-lock{overflow:hidden;}
       <button class="adm-nav-btn" data-sec="about"><span class="glyph">◫</span><span class="g-label">About</span></button>
       <button class="adm-nav-btn" data-sec="experience"><span class="glyph">✧</span><span class="g-label">Experiencia</span></button>
       <button class="adm-nav-btn" data-sec="contact"><span class="glyph">✉</span><span class="g-label">Contacto</span></button>
+      <button class="adm-nav-btn" data-sec="messages"><span class="glyph">✉</span><span class="g-label">Mensajes</span></button>
       <button class="adm-nav-btn" data-sec="settings"><span class="glyph">⚙</span><span class="g-label">Ajustes</span></button>
     </nav>
     <div class="adm-topbar-right">
@@ -957,6 +976,7 @@ body.adm-lock{overflow:hidden;}
       <section class="adm-sec" id="admSec-about"></section>
       <section class="adm-sec" id="admSec-experience"></section>
       <section class="adm-sec" id="admSec-contact"></section>
+      <section class="adm-sec" id="admSec-messages"></section>
       <section class="adm-sec" id="admSec-settings"></section>
     </div>
   </main>
@@ -981,6 +1001,7 @@ body.adm-lock{overflow:hidden;}
 
 <div class="adm-toast" id="admToast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script>
 // ============================================================
 //  DATOS DEL SITIO (estaticos, incrustados en el HTML)
@@ -1093,6 +1114,91 @@ function loadSite(){
   }catch(e){}
   return JSON.parse(JSON.stringify(DEFAULT_SITE));
 }
+
+// ============================================================
+//  SUPABASE — capa de datos (PostgreSQL) con fallback offline
+//  Proyecto: jyovjhnqcauyukyerppd (Portafolio X2YZL)
+// ============================================================
+const SUPA_URL = "https://jyovjhnqcauyukyerppd.supabase.co";
+const SUPA_KEY = "sb_publishable_nin3Jsd7Ygi7uTJUUjzV5g_LIJh78d9";
+const sb = (window.supabase && SUPA_KEY)
+  ? window.supabase.createClient(SUPA_URL, SUPA_KEY, {
+      auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+    })
+  : null;
+
+// Carga el contenido desde Postgres y lo fusiona sobre SITE
+let supaFetched = false;
+async function supaFetch(){
+  if(!sb) return;
+  try{
+    const { data, error } = await sb.from("site_content").select("section,payload");
+    if(error) throw error;
+    if(!data || !data.length) return;
+    const merged = JSON.parse(JSON.stringify(SITE));
+    data.forEach(row=>{ if(row.section in merged) merged[row.section] = row.payload; });
+    SITE = merged;
+    try{ localStorage.setItem(LS_KEY, JSON.stringify(SITE)); }catch(e){}
+    supaFetched = true;
+    // si el panel admin esta abierto, no piso la edicion en curso
+    const admOpen = document.getElementById("admRoot").classList.contains("open");
+    if(!admOpen){
+      renderAll();
+      observeAll();
+    }
+  }catch(e){
+    console.warn("[supa] fetch fallback a local:", e.message);
+  }
+}
+
+// Upsert de todas las secciones a Postgres (llamado tras cada guardado)
+async function supaSave(){
+  if(!sb) return;
+  const rows = Object.keys(SITE).map(section=>({ section, payload: SITE[section] }));
+  try{
+    const { error } = await sb.from("site_content").upsert(rows, { onConflict: "section" });
+    if(error) throw error;
+  }catch(e){
+    console.warn("[supa] save fallback a local:", e.message);
+  }
+}
+
+// Realtime: cambios en site_content se propagan en vivo
+let supaRealtimeOn = false;
+function supaRealtime(){
+  if(!sb || supaRealtimeOn) return;
+  supaRealtimeOn = true;
+  let t = null;
+  sb.channel("site-content-live")
+    .on("postgres_changes", { event: "*", schema: "public", table: "site_content" }, ()=>{
+      clearTimeout(t);
+      t = setTimeout(supaFetch, 700);
+    })
+    .subscribe();
+}
+
+// Tracker de visitas: una por sesion por ruta
+function supaTrackView(){
+  if(!sb) return;
+  const key = "pv_" + location.pathname;
+  try{ if(sessionStorage.getItem(key)) return; }catch(e){}
+  sb.from("page_views").insert({ path: location.pathname }).then(()=>{
+    try{ sessionStorage.setItem(key, "1"); }catch(e){}
+  }).catch(()=>{});
+}
+
+// Mensaje de contacto -> tabla messages
+async function supaSendMessage(fields){
+  if(!sb) throw new Error("sin conexion");
+  const { error } = await sb.from("messages").insert(fields);
+  if(error) throw error;
+}
+
+function supaInit(){
+  supaFetch();
+  supaRealtime();
+  supaTrackView();
+}
 function esc(s){
   return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
 }
@@ -1182,6 +1288,44 @@ function renderContact(){
         <span class="fx-label">Clonando</span>
       </div>
     </a>`;
+  const wrap = document.getElementById("contactFormWrap");
+  if(wrap){
+    wrap.innerHTML = `
+      <form class="cform" id="msgForm" novalidate>
+        <div class="cform-row">
+          <input id="msgName" placeholder="Tu nombre" required maxlength="60" autocomplete="name">
+          <input id="msgEmail" type="email" placeholder="Tu email" required maxlength="120" autocomplete="email">
+        </div>
+        <textarea id="msgBody" placeholder="Cuéntame tu idea…" required maxlength="2000"></textarea>
+        <button type="submit" class="btn btn-primary shine">Enviar mensaje →</button>
+        <div class="cform-status" id="msgStatus"></div>
+      </form>`;
+    const form = document.getElementById("msgForm");
+    form.addEventListener("submit", async e=>{
+      e.preventDefault();
+      const status = document.getElementById("msgStatus");
+      const btn = form.querySelector("button[type=submit]");
+      const name = document.getElementById("msgName").value.trim();
+      const email = document.getElementById("msgEmail").value.trim();
+      const body = document.getElementById("msgBody").value.trim();
+      if(!name || !email || !body) return;
+      btn.disabled = true;
+      btn.textContent = "Enviando…";
+      status.className = "cform-status";
+      status.textContent = "";
+      try{
+        await supaSendMessage({ name, email, body });
+        status.className = "cform-status ok";
+        status.textContent = "✓ Mensaje enviado — te responderé pronto";
+        form.reset();
+      }catch(err){
+        status.className = "cform-status err";
+        status.textContent = "✗ No se pudo enviar (" + (err && err.message ? err.message : "sin conexión") + "). Escríbeme directo a " + SITE.contact.email;
+      }
+      btn.disabled = false;
+      btn.textContent = "Enviar mensaje →";
+    });
+  }
 }
 
 function renderProjects(){
@@ -1486,6 +1630,7 @@ document.querySelectorAll(".nav-links a").forEach(a=>{
 // ===== Init =====
 renderAll();
 observeAll();
+supaInit(); // carga desde PostgreSQL, realtime y tracker de visitas
 
 function activateInView(){
   document.querySelectorAll(".reveal:not(.visible)").forEach(el=>{
@@ -1499,85 +1644,11 @@ setTimeout(activateInView, 400);
 // ============================================================
 //  ADMIN PANEL NEBULA (Ctrl+Home) — edicion del sitio en vivo
 // ============================================================
-const ADM_KEY_PW = "x2yzl_admin_pw";
 const ADM_KEY_SES = "x2yzl_admin_session";
 const ADM_BADGE = ["live","dev","beta","live","dev","beta"];
-const ADM_SECS = ["dashboard","projects","skills","hero","about","experience","contact","settings"];
+const ADM_SECS = ["dashboard","projects","skills","hero","about","experience","contact","messages","settings"];
 const ADM = { sec:"dashboard", type:null, idx:-1, xp:[], fails:0, lockUntil:0 };
 
-function admGetPass(){ try{ return localStorage.getItem(ADM_KEY_PW) || "x2yzl"; }catch(e){ return "x2yzl"; } }
-function admSha256(ascii){
-  function rrot(x,n){ return (x>>>n)|(x<<(32-n)); }
-  const mathPow = Math.pow, maxWord = mathPow(2,32);
-  let result = '';
-  const words = [], asciiBitLength = ascii.length*8;
-  let hash = [], k = [], primeCounter = 0;
-  const isComposite = {};
-  for(let candidate = 2; primeCounter < 64; candidate++){
-    if(!isComposite[candidate]){
-      for(let i=0;i<313;i+=candidate) isComposite[i]=candidate;
-      hash[primeCounter] = (mathPow(candidate, .5)*maxWord)|0;
-      k[primeCounter++] = (mathPow(candidate, 1/3)*maxWord)|0;
-    }
-  }
-  ascii += '\x80';
-  while(ascii.length%64 - 56) ascii += '\x00';
-  for(let i=0;i<ascii.length;i++){
-    const j = ascii.charCodeAt(i);
-    if(j>>8) return 'ERR';
-    words[i>>2] |= j << ((3-i)%4)*8;
-  }
-  words[words.length] = (asciiBitLength/maxWord)|0;
-  words[words.length] = asciiBitLength;
-  for(let j=0;j<words.length;){
-    const w = words.slice(j, j+=16), oldHash = hash;
-    hash = hash.slice(0,8);
-    for(let i=0;i<64;i++){
-      const w15 = w[i-15], w2 = w[i-2];
-      const a = hash[0], e = hash[4];
-      const temp1 = hash[7]
-        + (rrot(e,6)^rrot(e,11)^rrot(e,25))
-        + ((e&hash[5])^((~e)&hash[6]))
-        + k[i]
-        + (w[i] = (i<16) ? w[i] : (w[i-16] + (rrot(w15,7)^rrot(w15,18)^(w15>>>3)) + w[i-7] + (rrot(w2,17)^rrot(w2,19)^(w2>>>10)))|0);
-      const temp2 = (rrot(a,2)^rrot(a,13)^rrot(a,22)) + ((a&hash[1])^(a&hash[2])^(hash[1]&hash[2]));
-      hash = [(temp1+temp2)|0].concat(hash);
-      hash[4] = (hash[4]+temp1)|0;
-    }
-    for(let i=0;i<8;i++) hash[i] = (hash[i]+oldHash[i])|0;
-  }
-  for(let i=0;i<8;i++){
-    for(let j=3;j+1;j--){
-      const b = (hash[i]>>(j*8))&255;
-      result += ((b<16)?0:'') + b.toString(16);
-    }
-  }
-  return result;
-}
-function admKeyHash(pw){ return admSha256("x2yzl::" + pw); }
-function admIsHashed(v){ return typeof v === "string" && /^[a-f0-9]{64}$/.test(v); }
-function admStoredKey(){
-  try{ return localStorage.getItem(ADM_KEY_PW); }catch(e){ return null; }
-}
-function admCheckPass(pw){
-  const stored = admStoredKey();
-  if(stored === null || stored === "") return pw === "x2yzl";
-  if(admIsHashed(stored)) return stored === admKeyHash(pw);
-  return stored === pw;
-}
-function admMigrateKey(){
-  try{
-    const stored = localStorage.getItem(ADM_KEY_PW);
-    if(stored !== null && stored !== "" && !admIsHashed(stored)){
-      localStorage.setItem(ADM_KEY_PW, admKeyHash(stored));
-    }
-  }catch(e){}
-}
-function admIsDefaultKey(){
-  const stored = admStoredKey();
-  if(stored === null || stored === "" || !admIsHashed(stored)) return true;
-  return stored === admKeyHash("x2yzl");
-}
 function admAuthed(){ try{ return sessionStorage.getItem(ADM_KEY_SES) === "1"; }catch(e){ return false; } }
 
 function admToast(msg){
@@ -1609,39 +1680,41 @@ function admShowLogin(){ document.getElementById("admLogin").classList.add("open
 function admHideLogin(){ document.getElementById("admLogin").classList.remove("open"); }
 
 function admDoLogin(){
+  if(!sb){ admToast("Supabase no disponible"); return; }
+  const email = document.getElementById("admLoginEmail").value.trim();
   const v = document.getElementById("admLoginPass").value;
   const now = Date.now();
   if(ADM.lockUntil && now < ADM.lockUntil){
     admToast("Demasiados intentos. Espera " + Math.ceil((ADM.lockUntil-now)/1000) + "s");
     return;
   }
-  if(admCheckPass(v)){
-    ADM.fails = 0;
-    const st = admStoredKey();
-    if(st === null || st === ""){
-      try{ localStorage.setItem(ADM_KEY_PW, admKeyHash(v)); }catch(e){}
-    }else{
-      admMigrateKey();
+  const btn = document.getElementById("admLoginBtn");
+  btn.disabled = true;
+  sb.auth.signInWithPassword({ email, password: v }).then(({ error })=>{
+    btn.disabled = false;
+    if(error){
+      ADM.fails = (ADM.fails||0) + 1;
+      const inp = document.getElementById("admLoginPass");
+      inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
+      inp.value = "";
+      if(ADM.fails >= 5){
+        ADM.lockUntil = now + 30000;
+        ADM.fails = 0;
+        admToast("Bloqueado 30s por intentos fallidos");
+      }else{
+        admToast("Credenciales incorrectas (" + ADM.fails + "/5)");
+      }
+      return;
     }
+    ADM.fails = 0;
     try{ sessionStorage.setItem(ADM_KEY_SES, "1"); }catch(e){}
     admHideLogin();
     admSwitch("dashboard");
     admToast("Bienvenido, admin");
-  }else{
-    ADM.fails = (ADM.fails||0) + 1;
-    const inp = document.getElementById("admLoginPass");
-    inp.classList.remove("shake"); void inp.offsetWidth; inp.classList.add("shake");
-    inp.value = "";
-    if(ADM.fails >= 5){
-      ADM.lockUntil = now + 30000;
-      ADM.fails = 0;
-      admToast("Bloqueado 30s por intentos fallidos");
-    }else{
-      admToast("Clave incorrecta (" + ADM.fails + "/5)");
-    }
-  }
+  });
 }
 function admDoLogout(){
+  if(sb) sb.auth.signOut().catch(()=>{});
   try{ sessionStorage.removeItem(ADM_KEY_SES); }catch(e){}
   admClose();
   admToast("Sesión cerrada");
@@ -1658,7 +1731,7 @@ function admSwitch(sec){
   admSearch(null);
   ({dashboard:admRenderDash, projects:admRenderProjects, skills:admRenderSkills,
     hero:admRenderHero, about:admRenderAbout, experience:admRenderExp,
-    contact:admRenderContact, settings:admRenderSettings})[sec]();
+    contact:admRenderContact, messages:admRenderMessages, settings:admRenderSettings})[sec]();
 }
 
 // ---------- DASHBOARD ----------
@@ -1668,21 +1741,17 @@ function admRenderDash(){
   const projs = SITE.projects || [];
   const xps = SITE.experience || [];
   const points = xps.reduce((n,x)=>n+(x.points? x.points.length:0), 0);
-  const stat = (lbl,num,delta,cls)=>
-    `<div class="adm-card adm-stat"><div class="lbl">${lbl}</div><div class="num">${num}</div><div class="delta ${cls}">${delta}</div></div>`;
+  const stat = (lbl,num,delta,cls,id)=>
+    `<div class="adm-card adm-stat"><div class="lbl">${lbl}</div><div class="num" id="${id||""}">${num}</div><div class="delta ${cls}">${delta}</div></div>`;
   const sec = document.getElementById("admSec-dashboard");
-  const defWarn = admIsDefaultKey()
-    ? `<div class="adm-warn">⚠ Usas la clave por defecto. <button class="adm-link" onclick="admSwitch('settings')">Cambiarla en Ajustes</button></div>`
-    : "";
   sec.innerHTML = `
-    ${defWarn}
-    <div class="adm-sec-head"><div><h2>Dashboard</h2><div class="sub">Resumen del sitio en tiempo real — los cambios se guardan en tu navegador</div></div>
+    <div class="adm-sec-head"><div><h2>Dashboard</h2><div class="sub">Resumen del sitio — contenido en PostgreSQL, cambios en vivo</div></div>
     <button class="adm-btn" onclick="admModalOpen('project',-1)">+ Nuevo proyecto</button></div>
     <div class="adm-grid-stats">
       ${stat("Proyectos", projs.length, "▲ activos en el grid", "up")}
       ${stat("Skills", skills.length, "▲ " + chips + " tecnologías", "up")}
-      ${stat("Experiencia", xps.length, "▲ " + points + " logros", "up")}
-      ${stat("Almacenamiento", "local", "◆ cambios en vivo", "flat")}
+      ${stat("Visitas", "—", "◆ sesiones reales", "flat", "admStatVisits")}
+      ${stat("Mensajes", "—", "◆ bandeja de contacto", "flat", "admStatMsgs")}
     </div>
     <div class="adm-card" style="padding:0;overflow:hidden;">
       <div class="adm-table-wrap" style="border:0;border-radius:0;">
@@ -1699,6 +1768,21 @@ function admRenderDash(){
         </table>
       </div>
     </div>`;
+  admLoadStats();
+}
+// Stats reales desde Postgres (page_views + messages)
+async function admLoadStats(){
+  if(!sb) return;
+  try{
+    const [v, m] = await Promise.all([
+      sb.from("page_views").select("id", { count: "exact", head: true }),
+      sb.from("messages").select("id", { count: "exact", head: true }).eq("read", false)
+    ]);
+    const elV = document.getElementById("admStatVisits");
+    const elM = document.getElementById("admStatMsgs");
+    if(elV) elV.textContent = v.count ?? "—";
+    if(elM) elM.textContent = m.count ?? "—";
+  }catch(e){}
 }
 
 // ---------- PROYECTOS ----------
@@ -1889,27 +1973,35 @@ function admRenderSettings(){
       <label>Cambiar clave de administrador</label>
       <div class="xp-row">
         <input type="password" id="sPassCur" placeholder="Clave actual">
-        <input type="password" id="sPassNew" placeholder="Nueva clave (mín. 4)">
+        <input type="password" id="sPassNew" placeholder="Nueva clave (mín. 6)">
       </div>
-      <div class="hint">La clave se guarda solo en este navegador (localStorage).</div>
+      <div class="hint">La clave se gestiona en Supabase Auth (servidor).</div>
       <div><button class="adm-btn" onclick="admSavePass()">Actualizar clave</button></div>
     </div></div>
     <div class="adm-card" style="border-color:rgba(239,68,68,.3);"><div class="adm-form">
       <label>Restaurar datos originales</label>
-      <div class="hint">Borra todos los cambios y vuelve al estado de fábrica del sitio.</div>
+      <div class="hint">Borra los cambios locales y vuelve a sincronizar desde PostgreSQL.</div>
       <div><button class="adm-btn danger" onclick="admResetAll()">Restaurar sitio</button></div>
     </div></div>`;
 }
 function admSavePass(){
+  if(!sb){ admToast("Supabase no disponible"); return; }
   const cur = document.getElementById("sPassCur").value;
   const nw = document.getElementById("sPassNew").value;
-  if(!admCheckPass(cur)){ admToast("Clave actual incorrecta"); return; }
-  if(nw.length < 4){ admToast("La nueva clave debe tener mínimo 4 caracteres"); return; }
-  try{ localStorage.setItem(ADM_KEY_PW, admKeyHash(nw)); }catch(e){}
-  admMigrateKey();
-  admToast("Clave actualizada");
-  document.getElementById("sPassCur").value = "";
-  document.getElementById("sPassNew").value = "";
+  if(nw.length < 6){ admToast("La nueva clave debe tener mínimo 6 caracteres"); return; }
+  const btn = document.querySelector("#admSec-settings .adm-btn");
+  if(btn) btn.disabled = true;
+  // verifica la clave actual re-autenticando, luego actualiza
+  sb.auth.signInWithPassword({ email: "x2yzldev@gmail.com", password: cur }).then(({ error })=>{
+    if(error){ admToast("Clave actual incorrecta"); if(btn) btn.disabled = false; return; }
+    sb.auth.updateUser({ password: nw }).then(({ error: e2 })=>{
+      if(btn) btn.disabled = false;
+      if(e2){ admToast("Error al actualizar: " + e2.message); return; }
+      admToast("Clave actualizada");
+      document.getElementById("sPassCur").value = "";
+      document.getElementById("sPassNew").value = "";
+    });
+  });
 }
 function admResetAll(){
   if(!confirm("¿Restaurar los datos originales del sitio? Se perderán todos los cambios.")) return;
@@ -1917,8 +2009,57 @@ function admResetAll(){
   SITE = admDeep(DEFAULT_SITE);
   renderAll();
   observeAll();
+  supaSave(); // sincroniza el estado de fábrica a Postgres
   admSwitch("dashboard");
   admToast("Sitio restaurado");
+}
+
+// ---------- MENSAJES (bandeja de contacto) ----------
+function admRenderMessages(){
+  const sec = document.getElementById("admSec-messages");
+  if(!sb){
+    sec.innerHTML = `<div class="adm-empty">Supabase no disponible</div>`;
+    return;
+  }
+  sec.innerHTML = `
+    <div class="adm-sec-head"><div><h2>Mensajes</h2><div class="sub">Bandeja del formulario de contacto</div></div>
+    <button class="adm-btn ghost" onclick="admRenderMessages()">↻ Recargar</button></div>
+    <div id="admMsgWrap"><div class="adm-empty">Cargando…</div></div>`;
+  sb.from("messages").select("*").order("created_at", { ascending: false }).limit(100).then(({ data, error })=>{
+    const w = document.getElementById("admMsgWrap");
+    if(error || !data || !data.length){
+      w.innerHTML = `<div class="adm-empty">${error ? "Error: " + error.message : "Sin mensajes todavía"}</div>`;
+      return;
+    }
+    w.innerHTML = data.map(m=>`
+      <div class="adm-card" style="margin-bottom:12px;${m.read ? "opacity:.65;" : ""}">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <b style="color:#f4f1ff;">${admEsc(m.name || "Anónimo")}</b>
+          <span style="font-size:12px;color:#6b6b80;">${new Date(m.created_at).toLocaleString()}</span>
+        </div>
+        <div style="font-size:12.5px;color:#a5b4fc;margin:4px 0 8px;">${admEsc(m.email || "")}</div>
+        <div style="font-size:13.5px;color:#c9c9dd;white-space:pre-wrap;">${admEsc(m.body || "")}</div>
+        <div style="display:flex;gap:12px;margin-top:12px;">
+          <button class="adm-link" onclick="admMsgToggle('${m.id}')">${m.read ? "Marcar no leído" : "Marcar leído"}</button>
+          <button class="adm-link danger" onclick="admMsgDel('${m.id}')">Borrar</button>
+        </div>
+      </div>`).join("");
+  });
+}
+function admMsgToggle(id){
+  if(!sb) return;
+  sb.from("messages").select("read").eq("id", id).single().then(({ data })=>{
+    if(!data) return;
+    sb.from("messages").update({ read: !data.read }).eq("id", id).then(()=> admRenderMessages());
+  });
+}
+function admMsgDel(id){
+  if(!confirm("¿Borrar este mensaje?")) return;
+  if(!sb) return;
+  sb.from("messages").delete().eq("id", id).then(()=>{
+    admToast("Mensaje borrado");
+    admRenderMessages();
+  });
 }
 
 // ---------- MODAL (proyecto / skill) ----------
@@ -2001,6 +2142,7 @@ function admModalSave(){
 }
 function admSave(){
   try{ localStorage.setItem(LS_KEY, JSON.stringify(SITE)); }catch(e){ admToast("Error al guardar"); return; }
+  supaSave(); // sincroniza a PostgreSQL (no bloquea el render)
   renderAll();
   observeAll();
   admSwitch(ADM.sec);
