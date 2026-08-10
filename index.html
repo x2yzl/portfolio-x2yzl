@@ -583,22 +583,6 @@ h1,h2,h3,h4{letter-spacing:-.5px;}
 footer{border-top:1px solid rgba(192,132,252,.12);padding:36px 0;text-align:center;}
 footer .mono{font-size:.85rem;color:var(--muted);}
 footer .mono span{color:var(--fuchsia-bright);}
-/* ===== Formulario de contacto (Supabase -> messages) ===== */
-.contact-form{max-width:560px;margin:0 auto 40px;position:relative;}
-.cform{display:flex;flex-direction:column;gap:12px;text-align:left;}
-.cform-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
-.cform input,.cform textarea{
-  width:100%;background:rgba(11,10,20,.7);border:1px solid rgba(192,132,252,.22);
-  border-radius:12px;padding:12px 16px;color:var(--text);font-family:var(--font-body);
-  font-size:.95rem;outline:none;transition:border-color .25s, box-shadow .25s;
-}
-.cform input:focus,.cform textarea:focus{border-color:var(--fuchsia-bright);box-shadow:0 0 0 3px rgba(232,121,249,.12);}
-.cform textarea{min-height:110px;resize:vertical;}
-.cform .btn{align-self:flex-start;}
-.cform-status{font-family:var(--font-mono);font-size:.8rem;min-height:1.3em;margin-top:2px;}
-.cform-status.ok{color:#34d399;}
-.cform-status.err{color:#f87171;}
-@media(max-width:600px){.cform-row{grid-template-columns:1fr;}}
 /* ===== Animaciones de envío en recuadros de contacto ===== */
 /* capa que cubre el item durante la animación */
 .send-fx{
@@ -920,7 +904,6 @@ body.adm-lock{overflow:hidden;}
       <h2>¿Tienes una idea?<br><span class="grad">Construyámosla.</span></h2>
       <p>Estoy disponible para proyectos freelance, colaboraciones y oportunidades full-time.</p>
       <div class="contact-row" id="contactRow"></div>
-      <div class="contact-form" id="contactFormWrap"></div>
     </div>
   </div>
 </section><footer>
@@ -1036,40 +1019,13 @@ const DEFAULT_SITE = {
   ],
   projects:[
     {
-      name:"Explicador de Repos",
-      desc:"API que desmenuza cualquier repositorio de GitHub: estructura, diagramas Mermaid de arquitectura y explicación del código generada por IA.",
-      tags:["Node.js","Express","IA","Mermaid","GitHub API"],
-      pv:"pv-1", icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg>`
-    },
-    {
-      name:"Live Terminal X2YZL",
-      desc:"Terminal financiera en tiempo real: order book, movers, forex, ticker y estadísticas globales en una sola vista.",
-      tags:["React","Vite","WebSockets","Chart.js"],
-      pv:"pv-2", icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 3 5-8"/></svg>`
-    },
-    {
-      name:"OSuxD",
-      desc:"Toolkit desktop para osu!: ventanas de juicio por OD, tiempos de approach con mods y simulador de timing.",
-      tags:["Python","OpenCV","Tkinter","ctypes"],
-      pv:"pv-3", icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><circle cx="12" cy="12" r="4"/></svg>`
-    },
-    {
       name:"Portfolio X2YZL",
       desc:"Este portafolio: cursor canvas custom, panel admin oculto (Ctrl+Home) y contenido gestionado con PostgreSQL vía Supabase.",
       tags:["HTML/CSS/JS","Supabase","PostgreSQL","RLS"],
-      pv:"pv-4", icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>`
-    },
-    {
-      name:"Kawa Commerce",
-      desc:"E-commerce headless con búsqueda instantánea, recomendaciones y pasarela de pagos.",
-      tags:["React","GraphQL","Elasticsearch","AWS"],
-      pv:"pv-5", icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/></svg>`
-    },
-    {
-      name:"Flux Admin",
-      desc:"Sistema admin open source: auth, roles, auditoría y generación de CRUDs en segundos.",
-      tags:["TypeScript","Prisma","Tailwind","Supabase"],
-      pv:"pv-6", icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg>`
+      pv:"pv-1",
+      code:"https://github.com/x2yzl/portfolio-x2yzl",
+      demo:"https://x2yzl.github.io/portfolio-x2yzl/",
+      icon:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></svg>`
     }
   ],
   experience:[
@@ -1288,44 +1244,6 @@ function renderContact(){
         <span class="fx-label">Clonando</span>
       </div>
     </a>`;
-  const wrap = document.getElementById("contactFormWrap");
-  if(wrap){
-    wrap.innerHTML = `
-      <form class="cform" id="msgForm" novalidate>
-        <div class="cform-row">
-          <input id="msgName" placeholder="Tu nombre" required maxlength="60" autocomplete="name">
-          <input id="msgEmail" type="email" placeholder="Tu email" required maxlength="120" autocomplete="email">
-        </div>
-        <textarea id="msgBody" placeholder="Cuéntame tu idea…" required maxlength="2000"></textarea>
-        <button type="submit" class="btn btn-primary shine">Enviar mensaje →</button>
-        <div class="cform-status" id="msgStatus"></div>
-      </form>`;
-    const form = document.getElementById("msgForm");
-    form.addEventListener("submit", async e=>{
-      e.preventDefault();
-      const status = document.getElementById("msgStatus");
-      const btn = form.querySelector("button[type=submit]");
-      const name = document.getElementById("msgName").value.trim();
-      const email = document.getElementById("msgEmail").value.trim();
-      const body = document.getElementById("msgBody").value.trim();
-      if(!name || !email || !body) return;
-      btn.disabled = true;
-      btn.textContent = "Enviando…";
-      status.className = "cform-status";
-      status.textContent = "";
-      try{
-        await supaSendMessage({ name, email, body });
-        status.className = "cform-status ok";
-        status.textContent = "✓ Mensaje enviado — te responderé pronto";
-        form.reset();
-      }catch(err){
-        status.className = "cform-status err";
-        status.textContent = "✗ No se pudo enviar (" + (err && err.message ? err.message : "sin conexión") + "). Escríbeme directo a " + SITE.contact.email;
-      }
-      btn.disabled = false;
-      btn.textContent = "Enviar mensaje →";
-    });
-  }
 }
 
 function renderProjects(){
@@ -1347,8 +1265,8 @@ function renderProjects(){
         <p>${esc(p.desc)}</p>
         <div class="tags">${p.tags.map(t=>`<span>${esc(t)}</span>`).join("")}</div>
         <div class="links">
-          <a class="shine" href="#contact"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> demo</a>
-          <a class="shine" href="https://github.com/x2yzl" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg> código</a>
+          <a class="shine" href="${p.demo || '#contact'}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg> demo</a>
+          <a class="shine" href="${p.code || 'https://github.com/x2yzl'}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg> código</a>
         </div>
       </div>
     </article>
@@ -2096,6 +2014,8 @@ function admModalOpen(type, idx){
       <label>Paleta <select id="pPv">
         ${[1,2,3,4,5,6].map(n=>`<option value="pv-${n}" ${p && p.pv==="pv-"+n?"selected":""}>pv-${n}</option>`).join("")}
       </select></label>
+      <label>Link demo (https://…) <input id="pDemo" value="${admEsc(p? p.demo:"")}"></label>
+      <label>Link código (https://…) <input id="pCode" value="${admEsc(p? p.code:"")}"></label>
       <label>Icono (SVG inline, viewBox 0 0 24 24) <textarea id="pIcon">${admEsc(p? p.icon:"")}</textarea></label>
       <div class="hint">El icono se muestra sobre el fondo de color en la tarjeta.</div>`;
   }else{
@@ -2122,6 +2042,8 @@ function admModalSave(){
       desc: g("pDesc"),
       tags: g("pTags").split(",").map(t=>t.trim()).filter(t=>t),
       pv: document.getElementById("pPv").value,
+      demo: g("pDemo") || null,
+      code: g("pCode") || null,
       icon: admSvgSafe(g("pIcon")) || '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 15 4-6 4 3 5-8"/></svg>'
     };
     if(ADM.idx >= 0) SITE.projects[ADM.idx] = data; else SITE.projects.push(data);
